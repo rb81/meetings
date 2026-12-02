@@ -152,23 +152,7 @@ struct MenuBarView: View {
                             .foregroundStyle(.secondary)
                     }
 
-                    Button {
-                        Task {
-                            await store.startRecording(
-                                title: next.title,
-                                joinURL: next.joinURL,
-                                attendees: next.attendees,
-                                inPerson: next.joinURL == nil
-                            )
-                        }
-                    } label: {
-                        Label(
-                            next.joinURL == nil ? "Record In Person" : "Join & Record",
-                            systemImage: next.joinURL == nil ? "person.2.fill" : "video.fill"
-                        )
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(PrimaryButtonStyle(height: 38))
+                    EventRecordingActions(event: next, prominent: true, height: 38, stacked: true)
                 }
                 .surface(padding: 16)
             } else {

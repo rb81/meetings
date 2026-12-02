@@ -161,7 +161,6 @@ struct AttendeeStack: View {
 }
 
 struct HeroEventCard: View {
-    @Environment(AppStore.self) private var store
     let event: CalendarEvent
 
     var body: some View {
@@ -192,20 +191,7 @@ struct HeroEventCard: View {
 
             Spacer(minLength: 0)
 
-            Button {
-                Task { await store.record(event) }
-            } label: {
-                Label(
-                    event.joinURL == nil ? "Record In Person" : "Join & Record",
-                    systemImage: event.joinURL == nil ? "person.2.fill" : "video.fill"
-                )
-            }
-            .buttonStyle(PrimaryButtonStyle(height: 44))
-            .disabled(store.recorder.isRecording)
-            .contextMenu {
-                Button("Record as In-Person Meeting") { Task { await store.record(event, inPerson: true) } }
-                Button("Record as Online Meeting") { Task { await store.record(event, inPerson: false) } }
-            }
+            EventRecordingActions(event: event, prominent: true, height: 44)
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -228,7 +214,6 @@ struct HeroEventCard: View {
 }
 
 struct EventCard: View {
-    @Environment(AppStore.self) private var store
     let event: CalendarEvent
 
     private var minutes: Int {
@@ -264,20 +249,7 @@ struct EventCard: View {
 
             Spacer(minLength: 12)
 
-            Button {
-                Task { await store.record(event) }
-            } label: {
-                Label(
-                    event.joinURL == nil ? "Record In Person" : "Join & Record",
-                    systemImage: event.joinURL == nil ? "person.2.fill" : "video.fill"
-                )
-            }
-            .buttonStyle(SecondaryButtonStyle(height: 34))
-            .disabled(store.recorder.isRecording)
-            .contextMenu {
-                Button("Record as In-Person Meeting") { Task { await store.record(event, inPerson: true) } }
-                Button("Record as Online Meeting") { Task { await store.record(event, inPerson: false) } }
-            }
+            EventRecordingActions(event: event)
         }
         .surface(padding: 16)
     }
@@ -286,5 +258,85 @@ struct EventCard: View {
         let names = event.attendees.prefix(3).joined(separator: ", ")
         let extra = event.attendees.count - 3
         return extra > 0 ? "\(names) +\(extra)" : names
+    }
+}
+
+/// Explicit join and record-only choices shared by calendar cards and the menu bar.
+struct EventRecordingActions: View {
+    @Environment(AppStore.self) private var store
+    let event: CalendarEvent
+    var prominent = false
+    var height: CGFloat = 34
+    var stacked = false
+
+    var body: some View {
+        Group {
+            if stacked {
+                VStack(spacing: 8) { buttons }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { buttons }
+                    VStack(alignment: .trailing, spacing: 8) { buttons }
+                }
+            }
+        }
+        .disabled(store.recorder.isRecording)
+        .contextMenu {
+            Button("Record as In-Person Meeting") {
+                Task { await store.record(event, inPerson: true, openMeeting: false) }
+            }
+            Button("Record as Online Meeting") {
+                Task { await store.record(event, inPerson: false, openMeeting: false) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        if event.joinURL != nil {
+            styledJoinButton
+                .help("Open the meeting link and start recording")
+        }
+        styledRecordButton
+            .help("Start recording without opening the meeting link")
+    }
+
+    @ViewBuilder
+    private var styledRecordButton: some View {
+        if prominent, event.joinURL == nil {
+            recordButton.buttonStyle(PrimaryButtonStyle(height: height))
+        } else {
+            recordButton.buttonStyle(SecondaryButtonStyle(height: height))
+        }
+    }
+
+    private var recordButton: some View {
+        Button {
+            Task { await store.record(event, openMeeting: false) }
+        } label: {
+            Label(
+                event.joinURL == nil ? "Record In Person" : "Record",
+                systemImage: event.joinURL == nil ? "person.2.fill" : "record.circle"
+            )
+            .frame(maxWidth: stacked ? .infinity : nil)
+        }
+    }
+
+    @ViewBuilder
+    private var styledJoinButton: some View {
+        if prominent {
+            joinButton.buttonStyle(PrimaryButtonStyle(height: height))
+        } else {
+            joinButton.buttonStyle(SecondaryButtonStyle(height: height))
+        }
+    }
+
+    private var joinButton: some View {
+        Button {
+            Task { await store.record(event) }
+        } label: {
+            Label("Join & Record", systemImage: "video.fill")
+                .frame(maxWidth: stacked ? .infinity : nil)
+        }
     }
 }

@@ -249,6 +249,26 @@ final class TranscriptLabelTests: XCTestCase {
         XCTAssertEqual(TranscriptFile().label(for: micLine()), "You")
     }
 
+    func testGlobalNameLabelsOnlyTheOnlineMicrophone() {
+        let file = TranscriptFile(segments: [micLine()]).withLocalSpeakerName("  Dana \n")
+        XCTAssertEqual(file.label(for: micLine()), "Dana")
+        XCTAssertTrue(file.plainText().contains("Dana: Hello there everyone"))
+        XCTAssertEqual(file.label(for: micLine("S2")), "Speaker 2")
+        let remote = TranscriptSegment(track: .system, start: 0, end: 2, text: "Hello")
+        XCTAssertEqual(file.label(for: remote), "Others")
+        let room = TranscriptFile(mixedMic: true).withLocalSpeakerName("Dana")
+        XCTAssertEqual(room.label(for: micLine()), "Room")
+        XCTAssertNil(room.speakerNames["You"])
+    }
+
+    func testClearingGlobalNameRestoresYouAndKeepsManualNames() {
+        let file = TranscriptFile(speakerNames: ["S1": "Lee"])
+            .withLocalSpeakerName("Dana")
+            .withLocalSpeakerName(" \n")
+        XCTAssertEqual(file.label(for: micLine()), "You")
+        XCTAssertEqual(file.label(for: micLine("S1")), "Lee")
+    }
+
     func testMicIsTheRoomInPerson() {
         XCTAssertEqual(TranscriptFile(mixedMic: true).label(for: micLine()), "Room")
     }

@@ -122,7 +122,8 @@ final class AppStore {
                     title: request.title,
                     joinURL: request.joinURL,
                     attendees: request.attendees,
-                    inPerson: request.joinURL == nil
+                    inPerson: request.joinURL == nil,
+                    openMeeting: request.openMeeting
                 )
             }
         }
@@ -168,9 +169,10 @@ final class AppStore {
 
     func transcript(for meeting: Meeting) -> TranscriptFile {
         #if DEBUG
-        if let previewTranscript { return previewTranscript }
+        if let previewTranscript { return previewTranscript.withLocalSpeakerName(settings.yourName) }
         #endif
-        return meeting.id == activeMeetingID ? liveFile : MeetingStore.loadTranscript(meeting, in: settings.dataFolder)
+        let file = meeting.id == activeMeetingID ? liveFile : MeetingStore.loadTranscript(meeting, in: settings.dataFolder)
+        return file.withLocalSpeakerName(settings.yourName)
     }
 
     func notes(for meeting: Meeting) -> MeetingNotes? {
@@ -214,12 +216,13 @@ final class AppStore {
     }
 
     /// A calendar event with a meeting link is online. One without a link is assumed to be in the room.
-    func record(_ event: CalendarEvent, inPerson: Bool? = nil) async {
+    func record(_ event: CalendarEvent, inPerson: Bool? = nil, openMeeting: Bool = true) async {
         await startRecording(
             title: event.title,
             joinURL: inPerson == true ? nil : event.joinURL,
             attendees: event.attendees,
-            inPerson: inPerson ?? (event.joinURL == nil)
+            inPerson: inPerson ?? (event.joinURL == nil),
+            openMeeting: openMeeting
         )
     }
 
@@ -291,6 +294,7 @@ final class AppStore {
         joinURL: URL?,
         attendees: [String],
         inPerson: Bool = false,
+        openMeeting: Bool = true,
         checkModels: Bool = true
     ) async {
         guard activeMeetingID == nil else { return }
@@ -321,7 +325,7 @@ final class AppStore {
         let started = meeting
         let dataFolder = settings.dataFolder
 
-        liveFile = TranscriptFile(mixedMic: inPerson)
+        liveFile = TranscriptFile(mixedMic: inPerson).withLocalSpeakerName(settings.yourName)
         levels.reset()
         pinnedSegments = []
         liveVoices = [:]
@@ -376,7 +380,7 @@ final class AppStore {
             }
         }
 
-        if let joinURL {
+        if openMeeting, let joinURL {
             NSWorkspace.shared.open(joinURL)
         }
 
@@ -990,6 +994,7 @@ final class AppStore {
         }
 
         var file = MeetingStore.loadTranscript(meeting, in: folder)
+            .withLocalSpeakerName(settings.yourName)
         let inPerson = self.meeting(id: id)?.inPerson == true
         var diagnostics = MeetingStore.loadDiagnostics(meeting, in: folder) ?? MeetingDiagnostics(inPerson: inPerson)
 
@@ -1199,6 +1204,7 @@ final class AppStore {
         }
 
         var file = MeetingStore.loadTranscript(meeting, in: folder)
+            .withLocalSpeakerName(settings.yourName)
         guard !file.segments.isEmpty else {
             errorMessage = "This meeting has no transcript yet."
             return
@@ -1260,7 +1266,8 @@ final class AppStore {
         let current = self.meeting(id: meeting.id) ?? meeting
         let markdown = MeetingMarkdown.build(
             meeting: current,
-            transcript: MeetingStore.loadTranscript(current, in: settings.dataFolder),
+            transcript: MeetingStore.loadTranscript(current, in: settings.dataFolder)
+                .withLocalSpeakerName(settings.yourName),
             notes: MeetingStore.loadNotes(current, in: settings.dataFolder)
         )
         MeetingStore.writeMarkdown(markdown, for: current, in: settings.dataFolder)

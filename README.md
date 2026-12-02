@@ -31,6 +31,10 @@ Requires **macOS 15 or later**. Signed Mac builds will be published on the Relea
 
 Always let people know you're recording and get the consent required where you are.
 
+For calendar calls, choose **Join & Record** to open the meeting link, or **Record** if you've already joined. Record captures the call without reopening it. These choices are also available in the menu bar and meeting reminders.
+
+Set **Settings → Profile → Your name** to replace the online microphone's **You** label in transcripts and AI requests. Leave it blank to keep **You**. This applies to past transcripts too, but doesn't identify in-person speakers or rewrite existing AI notes; regenerate notes to use the current name. AI can still make mistakes, so review names, decisions, and action items against the transcript.
+
 ## Your meetings stay yours
 
 Recordings and transcripts are saved on your Mac, in a folder you can choose. Transcription and speaker separation run locally after the models are downloaded. API keys are kept in macOS Keychain.
@@ -46,6 +50,8 @@ macOS keeps a compiled copy of the speech models in the app's cache. Meetings re
 ## Building from source
 
 Open `Meetings.xcodeproj` in Xcode and run the **Meetings** scheme. Tests run with ⌘U from the same shared scheme.
+
+For signing with your own Apple Developer team, copy `Config/Signing.example.xcconfig` to `Config/Signing.local.xcconfig` and set `DEVELOPMENT_TEAM` there. Both build configurations load this optional, Git-ignored file for the app and its tests. Keep signing identities out of the shared project settings.
 
 ## Updates
 

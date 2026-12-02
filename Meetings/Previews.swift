@@ -56,4 +56,18 @@ import SwiftUI
         .preferredColorScheme(.light)
         .focusEffectDisabled()
 }
+
+#Preview("Settings") {
+    SettingsView()
+        .environment(AppStore.preview(.upcoming))
+        .tint(Theme.blue)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Settings, light") {
+    SettingsView()
+        .environment(AppStore.preview(.upcoming))
+        .tint(Theme.blue)
+        .preferredColorScheme(.light)
+}
 #endif

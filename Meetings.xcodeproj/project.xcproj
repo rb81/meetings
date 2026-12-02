@@ -1,8 +1,8 @@
 {
   "default-configuration": "Release",
   "configurations": [
-    "Debug",
-    "Release",
+    { "name": "Debug", "file": "Config/Base.xcconfig" },
+    { "name": "Release", "file": "Config/Base.xcconfig" },
   ],
   "localizations": {
     "development": "en",
@@ -23,6 +23,14 @@
     },
   ],
   "files": [
+    {
+      "kind": "group",
+      "path": "Config",
+      "children": [
+        { "path": "Base.xcconfig" },
+        { "path": "Signing.example.xcconfig" },
+      ],
+    },
     { "kind": "folder", "path": "Meetings", "target-membership": [ "Meetings" ] },
     { "kind": "folder", "path": "MeetingsTests", "target-membership": [ "MeetingsTests" ] },
     {
@@ -83,7 +91,7 @@
         "LD_RUNPATH_SEARCH_PATHS": "@executable_path/Frameworks",
         "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "@executable_path/../Frameworks",
         "MACOSX_DEPLOYMENT_TARGET": "15.0",
-        "MARKETING_VERSION": "0.1",
+        "MARKETING_VERSION": "0.2",
         "PRODUCT_BUNDLE_IDENTIFIER": "madness.meetings",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "REGISTER_APP_GROUPS": "YES",

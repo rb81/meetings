@@ -44,10 +44,18 @@ struct TranscriptFile: Codable, Sendable {
     /// Microphone lines are "You" in online meetings. In person they are the room, split into numbered speakers.
     func label(for segment: TranscriptSegment) -> String {
         guard let id = segment.speakerID else {
-            if segment.track == .mic { return mixedMic ? "Room" : "You" }
+            if segment.track == .mic { return mixedMic ? "Room" : name(for: "You") }
             return "Others"
         }
         return speakerNames[id] ?? Self.defaultName(for: id)
+    }
+
+    /// Applies the global online microphone name without assigning an identity to room or remote speakers.
+    func withLocalSpeakerName(_ name: String) -> TranscriptFile {
+        var file = self
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        file.speakerNames["You"] = mixedMic || trimmed.isEmpty ? nil : trimmed
+        return file
     }
 
     /// The next unused speaker ID, for adding a speaker by hand.

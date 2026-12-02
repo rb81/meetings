@@ -48,7 +48,9 @@ struct MeetingDetailView: View {
     }
 
     private var isActive: Bool { meeting.id == store.activeMeetingID }
-    private var file: TranscriptFile { isActive ? store.liveFile : saved }
+    private var file: TranscriptFile {
+        (isActive ? store.liveFile : saved).withLocalSpeakerName(store.settings.yourName)
+    }
     private var audioSaved: Bool { store.hasAudio(meeting) }
     private var isBusy: Bool { store.isBusy(meeting.id) }
 

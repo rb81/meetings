@@ -9,6 +9,15 @@ struct SettingsView: View {
 
         Form {
             Section {
+                TextField("Your name", text: $settings.yourName)
+                Text("Replaces \"You\" for your microphone in online transcripts and AI requests, including past meetings. Leave blank to keep \"You\". In-person speakers are unchanged. Existing AI notes keep their wording until you regenerate them.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Profile")
+            }
+
+            Section {
                 Toggle("Offline mode", isOn: $settings.offlineMode)
 
                 Text(offlineSummary)
@@ -182,7 +191,7 @@ struct SettingsView: View {
                 }
                 LabeledContent("Start or stop recording", value: "⌃⌥⌘M")
                 LabeledContent("Pause or resume", value: "⌃⌥⌘P")
-                Text("Reminders are off until you switch them on, which is when macOS asks for notification permission. The reminder has a Join & Record button, and nothing records until you press it.")
+                Text("Reminders are off until you switch them on, which is when macOS asks for notification permission. Choose Join & Record to open the meeting link, or Record to capture a meeting you've already joined. Nothing records until you press a button.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } header: {

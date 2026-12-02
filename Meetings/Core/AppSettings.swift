@@ -92,6 +92,7 @@ final class AppSettings {
 
     private enum Key {
         static let folder = "dataFolderPath"
+        static let yourName = "yourName"
         static let retention = "audioRetention"
         static let echo = "echoCancellation"
         static let inPersonInput = "inPersonInput"
@@ -115,6 +116,11 @@ final class AppSettings {
 
     var dataFolder: URL {
         didSet { UserDefaults.standard.set(dataFolder.path(percentEncoded: false), forKey: Key.folder) }
+    }
+
+    /// Optional name for the online microphone speaker; blank keeps the "You" label.
+    var yourName: String {
+        didSet { UserDefaults.standard.set(yourName, forKey: Key.yourName) }
     }
 
     var audioRetention: AudioRetention {
@@ -202,6 +208,7 @@ final class AppSettings {
         let defaults = UserDefaults.standard
         dataFolder = defaults.string(forKey: Key.folder)
             .map { URL(fileURLWithPath: $0, isDirectory: true) } ?? AppSettings.defaultFolder
+        yourName = defaults.string(forKey: Key.yourName) ?? ""
         audioRetention = defaults.string(forKey: Key.retention)
             .flatMap(AudioRetention.init(rawValue:)) ?? .never
         echoCancellation = defaults.object(forKey: Key.echo) as? Bool ?? true

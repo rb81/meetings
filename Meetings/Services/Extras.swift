@@ -170,13 +170,16 @@ struct JoinRequest: Sendable {
     let title: String
     let joinURL: URL?
     let attendees: [String]
+    var openMeeting = true
 }
 
-/// Schedules a notification a minute before each meeting, with a Join & Record button.
+/// Schedules a notification a minute before each meeting, with explicit join and record-only actions.
 /// Tapping the banner only opens the app. Recording starts only from the button.
 final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     private static let category = "MEETING"
+    private static let inPersonCategory = "MEETING_IN_PERSON"
     private static let joinAction = "JOIN_AND_RECORD"
+    private static let recordAction = "RECORD"
     private static let prefix = "meeting-"
 
     var onJoin: (@MainActor @Sendable (JoinRequest) -> Void)?
@@ -186,8 +189,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         let join = UNNotificationAction(identifier: Self.joinAction, title: "Join & Record", options: [.foreground])
+        let record = UNNotificationAction(identifier: Self.recordAction, title: "Record", options: [.foreground])
+        let room = UNNotificationAction(identifier: Self.recordAction, title: "Record In Person", options: [.foreground])
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: Self.category, actions: [join], intentIdentifiers: [])
+            UNNotificationCategory(identifier: Self.category, actions: [join, record], intentIdentifiers: []),
+            UNNotificationCategory(identifier: Self.inPersonCategory, actions: [room], intentIdentifiers: [])
         ])
     }
 
@@ -226,7 +232,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
                 content.title = event.title
                 content.body = "Starts in 1 minute"
                 content.sound = .default
-                content.categoryIdentifier = Self.category
+                content.categoryIdentifier = event.joinURL == nil ? Self.inPersonCategory : Self.category
                 content.userInfo = [
                     "title": event.title,
                     "url": event.joinURL?.absoluteString ?? "",
@@ -258,13 +264,14 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        guard response.actionIdentifier == Self.joinAction else { return }
+        guard response.actionIdentifier == Self.joinAction || response.actionIdentifier == Self.recordAction else { return }
 
         let info = response.notification.request.content.userInfo
         let request = JoinRequest(
             title: info["title"] as? String ?? "Meeting",
             joinURL: (info["url"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) },
-            attendees: info["attendees"] as? [String] ?? []
+            attendees: info["attendees"] as? [String] ?? [],
+            openMeeting: response.actionIdentifier == Self.joinAction
         )
         await MainActor.run { onJoin?(request) }
     }

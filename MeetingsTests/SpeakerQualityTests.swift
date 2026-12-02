@@ -29,6 +29,70 @@ private struct ScriptedModel: LanguageModel {
     func complete(system: String, user: String, json: Bool) async throws -> String { reply(system) }
 }
 
+/// Captures every AI request without contacting a provider.
+private actor NotesPromptModel: LanguageModel {
+    let promptBudget = 2_400
+    let label = "Test"
+    private(set) var requests: [(system: String, user: String)] = []
+
+    func complete(system: String, user: String, json: Bool) async throws -> String {
+        requests.append((system, user))
+        if json {
+            return #"{"summary":"You discussed the proposal.","decisions":[],"action_items":[]}"#
+        }
+        return String(repeating: "Summary: You discussed the proposal without making a decision.\n", count: 8)
+    }
+}
+
+final class NotesIdentityTests: XCTestCase {
+    func testNotesAndAskKeepUnknownSpeakerIdentityExplicit() async throws {
+        let model = NotesPromptModel()
+        let service = AIService(model: model)
+        let transcript = ["[0:00] You: Let's review the proposal."]
+        _ = try await service.makeNotes(
+            title: "Review", attendees: ["Dana"], transcript: transcript, userNotes: "", bookmarks: []
+        )
+        _ = try await service.answer(question: "Who spoke?", transcript: transcript, notes: nil)
+        let requests = await model.requests
+        XCTAssertEqual(requests.count, 2)
+        for request in requests {
+            XCTAssertTrue(request.system.contains("Never guess a person's name"))
+            XCTAssertTrue(request.system.contains("An invitation does not establish attendance"))
+            XCTAssertTrue(request.user.contains("You: Let's review"))
+        }
+    }
+
+    func testConfiguredNameIsIncludedInNotesInput() async throws {
+        let model = NotesPromptModel()
+        let file = TranscriptFile(segments: [
+            TranscriptSegment(track: .mic, start: 0, end: 2, text: "Let's review the proposal.")
+        ]).withLocalSpeakerName("Dana")
+        _ = try await AIService(model: model).makeNotes(
+            title: "Review", attendees: [], transcript: file.lines(), userNotes: "", bookmarks: []
+        )
+        let requests = await model.requests
+        XCTAssertTrue(requests.first?.user.contains("Dana: Let's review") == true)
+    }
+
+    func testLongMeetingPreservesIdentityRulesThroughPartsAndMerges() async throws {
+        let model = NotesPromptModel()
+        let transcript = (0..<100).map { index in
+            "[\(index):00] You: " + String(repeating: "We discussed the proposal. ", count: 6)
+        }
+        _ = try await AIService(model: model).makeNotes(
+            title: "Review", attendees: ["Dana"], transcript: transcript, userNotes: "", bookmarks: []
+        )
+        let requests = await model.requests
+        XCTAssertTrue(requests.contains { $0.user.contains("Transcript part:") })
+        XCTAssertTrue(requests.contains { $0.system.contains("You combine summaries") })
+        XCTAssertTrue(requests.last?.user.contains("Notes on consecutive parts") == true)
+        for request in requests {
+            XCTAssertTrue(request.system.contains("Speaker labels are authoritative"))
+            XCTAssertTrue(request.system.contains("Never guess a person's name"))
+        }
+    }
+}
+
 final class SpeakerPolishTests: XCTestCase {
     func testCutOffSentenceFinishedByTheNextVoiceIsACandidate() {
         let a = line("S1", "So I think we", at: 0)
